@@ -17,6 +17,11 @@ def full_process(s, force_ascii=False):
     """
 
     if force_ascii:
-        s = ascii_only(str(s))
+        # Inlined ascii_only(str(s)) to avoid an extra Python function-call
+        # frame on this hot path: full_process/ascii_only are invoked once
+        # per choice on every process.extract*/dedupe call, so profiling
+        # showed a large share of wall time in call overhead rather than
+        # the actual str.translate work.
+        s = str(s).translate(translation_table)
 
     return _default_process(s)
